@@ -56,7 +56,8 @@ def main(argv):
             Returns:
                 tuple: A tuple containing two elements:
                     - set: Set of base names without suffixes, for which pairs were found.
-                    - list: List of pairs (filename with cmsuffix, filename with amsuffix).
+                    - list: List of (base name, filename with cmsuffix, filename with amsuffix),
+                      sorted by base name.
 
             Note:
                 This function assumes that pairs will have the same extension in the input filenames.
@@ -67,7 +68,7 @@ def main(argv):
                 >>> in_imgs = ['file1_C.txt', 'file1_A.txt', 'file2_A.txt']
                 >>> find_pairs(in_imgs)
                 Error: Mismatched or missing pair for file2. Skipping.
-                ({'file1'}, [('file1_C.txt', 'file1_A.txt')])
+                ({'file1'}, [('file1', 'file1_C.txt', 'file1_A.txt')])
             '''
             pairs = []
             base_names = set()
@@ -88,11 +89,12 @@ def main(argv):
                     print(f"Error: Invalid filename format for {filename} for suffixes {cmsuffix}/{amsuffix}. Skipping.")
                     continue
 
-            for base_name, extension in base_names:
+            # sorted: the same order on every run (a set has none)
+            for base_name, extension in sorted(base_names):
                 cm_filename = f'{base_name}{cmsuffix}{extension}'
                 am_filename = f'{base_name}{amsuffix}{extension}'
                 if cm_filename in in_imgs and am_filename in in_imgs:
-                    pairs.append((cm_filename, am_filename))
+                    pairs.append((base_name, cm_filename, am_filename))
                 else:
                     skipped_base_names.add(base_name)
                     print(f"Error: Mismatched or missing pair for {base_name}. Skipping.")
@@ -109,8 +111,8 @@ def main(argv):
         # Create an empty DataFrame to store results
         result_df = pd.DataFrame()
 
-        # Iterate over pairs and concatenate results
-        for basename, (big_mask, small_mask) in zip(base_names, mask_pairs):
+        # Iterate over pairs and concatenate results; each pair carries its own base name
+        for basename, big_mask, small_mask in mask_pairs:
             print(basename, big_mask, small_mask)
             big_mask = os.path.join(in_path, big_mask)
             small_mask = os.path.join(in_path, small_mask)
